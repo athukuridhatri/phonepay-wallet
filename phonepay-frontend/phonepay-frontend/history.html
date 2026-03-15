@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PhonePe Wallet – History</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brand: #5f3dc4; --brand-light: #7950f2;
+    --bg: #0f0e17; --surface: #1a1830; --surface2: #22203a;
+    --border: rgba(255,255,255,0.08); --text: #fffffe; --muted: #a9a9c8;
+    --success: #2dd4bf; --error: #f87171;
+    --font-display: 'Syne', sans-serif; --font-body: 'DM Sans', sans-serif;
+  }
+  body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; padding: 0 0 60px; }
+  body::before { content: ''; position: fixed; width: 400px; height: 400px; background: radial-gradient(circle, rgba(121,80,242,0.2) 0%, transparent 70%); top: -100px; left: -100px; pointer-events: none; z-index: 0; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; position: relative; z-index: 1; }
+  .back-btn { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; text-decoration: none; transition: color 0.2s; }
+  .back-btn:hover { color: var(--text); }
+  .logo { font-family: var(--font-display); font-size: 18px; font-weight: 800; }
+  .logo span { color: var(--brand-light); }
+  .main { max-width: 480px; margin: 0 auto; padding: 0 20px; position: relative; z-index: 1; }
+  .page-title { font-family: var(--font-display); font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+  .page-sub { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+
+  /* Summary pills */
+  .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .sum-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; }
+  .sum-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  .sum-value { font-family: var(--font-display); font-size: 20px; font-weight: 800; }
+  .sum-value.sent { color: var(--error); }
+  .sum-value.received { color: var(--success); }
+
+  /* Filter tabs */
+  .filter-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .tab { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 16px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all 0.2s; font-family: var(--font-body); }
+  .tab.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .tab:hover:not(.active) { border-color: var(--brand-light); color: var(--brand-light); }
+
+  /* Transaction list */
+  .tx-list { display: flex; flex-direction: column; gap: 10px; }
+  .tx-item { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; animation: fadeUp 0.3s ease both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .tx-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .tx-icon.sent { background: rgba(240,62,62,0.15); }
+  .tx-icon.received { background: rgba(45,212,191,0.15); }
+  .tx-info { flex: 1; min-width: 0; }
+  .tx-type { font-size: 11px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+  .tx-party { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-date { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tx-right { text-align: right; flex-shrink: 0; }
+  .tx-amount { font-family: var(--font-display); font-size: 16px; font-weight: 700; }
+  .tx-amount.sent { color: var(--error); }
+  .tx-amount.received { color: var(--success); }
+  .tx-status { font-size: 10px; padding: 2px 8px; border-radius: 20px; margin-top: 4px; display: inline-block; font-weight: 500; }
+  .tx-status.SUCCESS { background: rgba(45,212,191,0.15); color: var(--success); }
+  .tx-status.FAILED  { background: rgba(248,113,113,0.15); color: var(--error); }
+  .tx-status.PENDING { background: rgba(250,196,117,0.15); color: #fac475; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .emoji { font-size: 42px; margin-bottom: 16px; }
+  .empty-state p { font-size: 15px; }
+  .loading-state { text-align: center; padding: 40px; color: var(--muted); }
+</style>
+</head>
+<body>
+<nav class="topbar">
+  <a class="back-btn" href="dashboard.html">← Dashboard</a>
+  <div class="logo">Phone<span>Pe</span> Wallet</div>
+</nav>
+
+<div class="main">
+  <div class="page-title">Transaction History</div>
+  <div class="page-sub" id="upi-label">Loading...</div>
+
+  <div class="summary">
+    <div class="sum-card">
+      <div class="sum-label">Total Sent</div>
+      <div class="sum-value sent" id="total-sent">₹0</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">Total Received</div>
+      <div class="sum-value received" id="total-received">₹0</div>
+    </div>
+  </div>
+
+  <div class="filter-tabs">
+    <button class="tab active" onclick="filter('all', this)">All</button>
+    <button class="tab" onclick="filter('sent', this)">Sent</button>
+    <button class="tab" onclick="filter('received', this)">Received</button>
+    <button class="tab" onclick="filter('failed', this)">Failed</button>
+  </div>
+
+  <div class="tx-list" id="tx-list">
+    <div class="loading-state">Loading transactions...</div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:8080/api';
+const user = JSON.parse(localStorage.getItem('user') || 'null');
+if (!user) window.location.href = 'index.html';
+
+document.getElementById('upi-label').textContent = user.upiId;
+
+let allTx = [];
+
+async function loadTransactions() {
+  try {
+    const res = await fetch(`${API}/transaction/history/${user.upiId}`);
+    const data = await res.json();
+    if (data.success) {
+      allTx = data.data;
+      calcSummary();
+      renderList(allTx);
+    } else {
+      document.getElementById('tx-list').innerHTML = `<div class="empty-state"><div class="emoji">⚠️</div><p>${data.message}</p></div>`;
+    }
+  } catch(e) {
+    document.getElementById('tx-list').innerHTML = `<div class="empty-state"><div class="emoji">⚠️</div><p>Cannot connect to server</p></div>`;
+  }
+}
+
+function calcSummary() {
+  let sent = 0, received = 0;
+  allTx.forEach(tx => {
+    if (tx.status !== 'SUCCESS') return;
+    if (tx.senderUpi === user.upiId) sent += Number(tx.amount);
+    else received += Number(tx.amount);
+  });
+  document.getElementById('total-sent').textContent = '₹' + sent.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+  document.getElementById('total-received').textContent = '₹' + received.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+}
+
+function filter(type, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  let filtered = allTx;
+  if (type === 'sent') filtered = allTx.filter(t => t.senderUpi === user.upiId && t.status === 'SUCCESS');
+  else if (type === 'received') filtered = allTx.filter(t => t.receiverUpi === user.upiId && t.status === 'SUCCESS');
+  else if (type === 'failed') filtered = allTx.filter(t => t.status === 'FAILED');
+  renderList(filtered);
+}
+
+function renderList(txs) {
+  const list = document.getElementById('tx-list');
+  if (!txs.length) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">📭</div><p>No transactions found</p></div>`;
+    return;
+  }
+  list.innerHTML = txs.map((tx, i) => {
+    const isSent = tx.senderUpi === user.upiId;
+    const party = isSent ? tx.receiverUpi : tx.senderUpi;
+    const cls = isSent ? 'sent' : 'received';
+    const icon = isSent ? '💸' : '💰';
+    const sign = isSent ? '−' : '+';
+    const typeLabel = isSent ? 'Sent to' : 'Received from';
+    const date = new Date(tx.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return `<div class="tx-item" style="animation-delay:${i * 0.05}s">
+      <div class="tx-icon ${cls}">${icon}</div>
+      <div class="tx-info">
+        <div class="tx-type">${typeLabel}</div>
+        <div class="tx-party">${party}</div>
+        <div class="tx-date">${date}</div>
+      </div>
+      <div class="tx-right">
+        <div class="tx-amount ${cls}">${sign}₹${Number(tx.amount).toLocaleString('en-IN')}</div>
+        <span class="tx-status ${tx.status}">${tx.status}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+loadTransactions();
+</script>
+</body>
+</html>
